@@ -1,0 +1,5 @@
+.vm/
+result
+ipk-L4-scan
+*.o
+vm.log
