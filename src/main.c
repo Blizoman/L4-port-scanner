@@ -1,13 +1,9 @@
+#define _DEFAULT_SOURCE
+#include <sys/types.h>
 #include <stdio.h>
+#include <pcap.h>
 
-int main() {
-    int numbers[5] = {3, 7, 1, 9, 4};
-    int sum = 0;
-
-    for (int i = 0; i < 5; i++) {
-        sum += numbers[i];
-    }
-
-    printf("Sum %d\n", sum);
+int main(void) {
+    printf("SETUP\n");
     return 0;
 }

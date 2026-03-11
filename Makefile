@@ -4,6 +4,8 @@ LDLIBS = -lpcap
 
 EXECUTABLE = ipk-L4-scan
 
+SSH_OPTS = -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
+
 .PHONY: all clean test NixDevShellName
 
 all: $(EXECUTABLE)
@@ -19,3 +21,6 @@ clean:
 
 test:
 	@echo "No tests yet"
+
+sync:
+	scp -P $(VM_PORT) $(SSH_OPTS) Makefile src/main.c $(VM_USER)@$(VM_HOST):$(VM_DEST)
