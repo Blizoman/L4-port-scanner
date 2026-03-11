@@ -8,7 +8,20 @@ int parse_args(int argc, char *argv[], struct Config *cfg){
     };
     
     if (argc == 2 && strcmp(argv[1], "-i") == 0){
-        // findalldevs 
+        pcap_if_t *alldevs;
+        char errbuf[PCAP_ERRBUF_SIZE];
+        if(pcap_findalldevs(&alldevs, errbuf) == -1){
+            return -1;
+        }
+        for(pcap_if_t *device = alldevs; device != NULL; device  = device ->next){
+            printf("%s", device->name);
+            if(device->description){
+                printf(" (%s)", device->description);
+            }
+            printf("\n");
+        }
+
+        pcap_freealldevs(alldevs);
         return 0;
     }
 
@@ -42,7 +55,7 @@ int parse_args(int argc, char *argv[], struct Config *cfg){
             }
         }
     }
-    if (optind < argc) {
+    if (optind < argc && cfg->interface != NULL) {
         cfg->host = argv[optind];
     }
     else{

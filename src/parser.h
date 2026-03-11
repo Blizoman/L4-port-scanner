@@ -1,6 +1,8 @@
 #ifndef PARSER_H
 #define PARSER_H
 
+
+#include <pcap.h>
 #include <getopt.h>
 #include <string.h>
 #include <stdlib.h>
