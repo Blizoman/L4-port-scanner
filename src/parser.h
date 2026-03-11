@@ -1,0 +1,15 @@
+#ifndef PARSER_H
+#define PARSER_H
+
+#include <getopt.h>
+#include <string.h>
+#include <stdlib.h>
+#include <stdio.h>
+
+#include "config.h"
+
+int parse_args(int argc, char *argv[], struct Config *cfg);
+
+void parse_ports(const char *arg, int *ports_array, int *count_ptr);
+
+#endif

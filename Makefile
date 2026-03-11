@@ -4,23 +4,37 @@ LDLIBS = -lpcap
 
 EXECUTABLE = ipk-L4-scan
 
+SOURCES = $(wildcard src/*.c)
+OBJECTS = $(SOURCES:.c=.o)
+
+VM_PORT = 2222
+VM_USER = student
+VM_HOST = localhost
+VM_DEST = /home/student/
+
 SSH_OPTS = -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
 
 .PHONY: all clean test NixDevShellName
 
 all: $(EXECUTABLE)
 
-$(EXECUTABLE): src/main.c
-	$(CC) $(CFLAGS) src/main.c -o $(EXECUTABLE) $(LDLIBS)
+$(EXECUTABLE): $(OBJECTS)
+	$(CC) $(CFLAGS) $(OBJECTS) -o $(EXECUTABLE) $(LDLIBS)
+
+src/%.o: src/%.c
+	$(CC) $(CFLAGS) -c $< -o $@
 
 NixDevShellName:
 	@echo "c"
 
 clean:
-	rm -f $(EXECUTABLE)
+	rm -f $(EXECUTABLE) src/*.o
 
 test:
 	@echo "No tests yet"
 
 sync:
-	scp -P $(VM_PORT) $(SSH_OPTS) Makefile src/main.c $(VM_USER)@$(VM_HOST):$(VM_DEST)
+	scp -r -P $(VM_PORT) $(SSH_OPTS) Makefile src/ $(VM_USER)@$(VM_HOST):$(VM_DEST)
+
+run-vm:
+	nix run --refresh "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#run-vm-qemu" -- --no-build --no-reset
