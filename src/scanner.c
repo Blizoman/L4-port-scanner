@@ -3,41 +3,25 @@
 #include "scanner.h"            // TODO: perror
 
 int run_scanner(struct Config *cfg){
-    int tcp_sock = socket(AF_INET, SOCK_RAW, IPPROTO_TCP);  // Vytvorenie socketov
-    int udp_sock = socket(AF_INET, SOCK_RAW, IPPROTO_UDP);
-
-    if (tcp_sock < 0 || udp_sock < 0) {
-        perror("socket");
-        return 1;
-    }
-
     struct addrinfo *result, hints, *rider;
     int status;
-    memset(&hints, 0, sizeof(hints));
-    hints.ai_family = AF_UNSPEC;
-    hints.ai_socktype = SOCK_RAW;
 
     if ((status = getaddrinfo(cfg->host, NULL, &hints, &result)) != 0) {
-        return 6; // TODO:ERROR
+        return 6; // TODO: ERROR
     }
 
     for (rider = result; rider != NULL; rider = rider->ai_next) {
-        char ip_str[INET6_ADDRSTRLEN]; // IPV6 ma max lenght 45 znakov
-        if (rider->ai_family == AF_INET){
-            struct sockaddr_in *ipv4 = (struct sockaddr_in *)rider->ai_addr;
-            inet_ntop(AF_INET, &(ipv4->sin_addr), ip_str, sizeof(ip_str));
-        }
-        else if (rider->ai_family == AF_INET6){
-            struct sockaddr_in6 *ipv6 = (struct sockaddr_in6 *)rider->ai_addr;
-            inet_ntop(AF_INET6, &(ipv6->sin6_addr), ip_str, sizeof(ip_str));
+        struct sockaddr_storage src_addr;   //source adresa
+        if (fill_source_address(cfg->interface, rider->ai_family, &src_addr) != 0) {
+            continue; // Tento interface nema adresu pre protokol
         }
         
         for (int i = 0; i < cfg->tcp_cnt; i++){
-            scan_tcp_port(tcp_sock, ip_str, cfg->tcp_ports[i]);
+            scan_tcp_port(cfg, rider, &src_addr, cfg->tcp_ports[i]);
         }
         
         for (int i = 0; i < cfg->udp_cnt; i++){
-            //scan_udp_port(udp_sock, ip_str, cfg->udp_ports[i]);
+            //scan_udp_port(, cfg->udp_ports[i]);
         }
     }
     
@@ -46,50 +30,25 @@ int run_scanner(struct Config *cfg){
 }
 
 int scan_tcp_port(int tcp_sock, const char *ip, int port){
-    char packet[4096];
+    char packet[sizeof(struct iphdr) + sizeof(struct tcphdr)];
     memset(packet, 0, sizeof(packet));
 
-    struct iphdr *ip_header = (struct iphdr *) packet;  // najprv IPhlavicka potom TCP hlavicka
+    //Setup first je IP hlavicka az potom TCP 
+    struct iphdr *ip_header = (struct iphdr *) packet;
     struct tcphdr *tcp_header = (struct tcphdr *) (packet + sizeof(struct iphdr));
-    ip_header->ihl = 5;
-    ip_header->version = 4;
-    ip_header->tos = 0;
-    ip_header->tot_len = sizeof(struct iphdr) + sizeof(struct tcphdr);
-    ip_header->id = htons(54321);
-    ip_header->frag_off = 0;
-    ip_header->ttl = 64;
-    ip_header->protocol = IPPROTO_TCP;
-    ip_header->check = 0;
 
-    ip_header->saddr = inet_addr("127.0.0.1");
+    ip_header->version = 4; // verzia IPV4
+    ip_header->ihl = 5; // 5*4 B = 20B
+    ip_header->tos = 0; // default
+    ip_header->tot_len = htons(sizeof(struct iphdr) + sizeof(struct tcphdr)); // big endian
+    ip_header->id = htons(rand());  // nahodne (found rand() or 54321)
+    ip_header->frag_off = 0; // bez fragmentacie
+    ip_header->ttl = 64; //linux standard (time to live)
+    ip_header->protocol = IPPROTO_TCP;  // nasledovnik TCP header
+    ip_header->saddr = source_ip;
     ip_header->daddr = inet_addr(ip);
+    ip_header->check = 0;   
 
-    tcp_header->source = htons(12345);
-    tcp_header->dest = htons(port);
-    tcp_header->seq = 0;
-    tcp_header->ack_seq = 0;
-    tcp_header->doff = 5;
-
-    tcp_header->syn = 1;
-
-    tcp_header->window = htons(65535);
-    tcp_header->check = 0;
-    tcp_header->urg_ptr = 0;
-
-    struct sockaddr_in dest;
-
-    dest.sin_family = AF_INET;
-    dest.sin_port = htons(port);
-    dest.sin_addr.s_addr = inet_addr(ip);
-
-    int one = 1;
-    setsockopt(tcp_sock, IPPROTO_IP, IP_HDRINCL, &one, sizeof(one));
-    sendto(tcp_sock,
-       packet,
-       sizeof(struct iphdr) + sizeof(struct tcphdr),
-       0,
-       (struct sockaddr *)&dest,
-       sizeof(dest));
 
     printf("scanning %s:%d\n", ip, port);
     return 0;

@@ -1,0 +1,12 @@
+#ifndef TCP_H
+#define TCP_H
+
+#include <netinet/in.h>
+#include <netinet/ip.h> // tieto move potom do custom files
+#include <netinet/tcp.h>
+
+#include "net_utils.h"
+
+int send_tcp_syn_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src, int port);
+
+#endif

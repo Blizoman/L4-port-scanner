@@ -8,9 +8,6 @@
 #include <arpa/inet.h> 
 #include <sys/socket.h>
 
-#include <netinet/in.h>
-#include <netinet/ip.h> // tieto move potom do custom files
-#include <netinet/tcp.h>
 
 #include "config.h"
 

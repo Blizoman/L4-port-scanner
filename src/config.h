@@ -11,6 +11,7 @@ struct Config {
     int udp_cnt;
     int timeout_ms;
     char *host;
+    
 };
 
 #endif
