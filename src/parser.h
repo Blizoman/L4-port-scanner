@@ -14,4 +14,6 @@ int parse_args(int argc, char *argv[], struct Config *cfg);
 
 void parse_ports(const char *arg, int *ports_array, int *count_ptr);
 
+void print_help();
+
 #endif
