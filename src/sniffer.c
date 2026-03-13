@@ -14,18 +14,24 @@ int process_packet(u_char *args, const struct pcap_pkthdr *header, const u_char 
 
             if (tcp->syn && tcp->ack) {
                 // Port OPEN
+                return 1;
             } 
             else if (tcp->rst) {
                 // Port CLOSED
-            }
-            else {
-                // else
+                return 2;
             }
         }
         else if(ip->protocol == IPPROTO_ICMP) {
             struct icmphdr *icmp = (struct icmphdr *)(packet + sizeof(struct ether_header) + ip_header_len);
             if (icmp->type == ICMP_DEST_UNREACH && icmp->code == ICMP_PORT_UNREACH) {
                 // TODO: port je CLOSED behavior
+                struct iphdr *inner_ip = (
+                    struct iphdr *)(packet + sizeof(struct ether_header) + 
+                    ip_header_len + sizeof(struct icmphdr)
+                );
+                int inner_ip_len = inner_ip->ihl * 4;
+                struct udphdr *inner_udp = (struct udphdr *)((unsigned char *)inner_ip + inner_ip_len);
+                return ntohs(inner_udp->dest) + 100000;
             }
         }
     }
@@ -41,18 +47,19 @@ int process_packet(u_char *args, const struct pcap_pkthdr *header, const u_char 
 
             if (tcp->syn && tcp->ack) {
                 // Port OPEN
+                return 1;
             } 
             else if (tcp->rst) {
                 // Port CLOSED
-            }
-            else {
-                // else
+                return 2;
             }
         }
-        else if(ip6->ip6_nxt == IPPROTO_UDP){
+        else if(ip6->ip6_nxt == IPPROTO_ICMPV6){
             struct icmp6_hdr *icmp6 = (struct icmp6_hdr *)(packet + sizeof(struct ether_header) + ip6_header_len);
             if (icmp6->icmp6_type == ICMP6_DST_UNREACH && icmp6->icmp6_code == ICMP6_DST_UNREACH_NOPORT) {
                 // TODO: port je CLOSED behavior
+                struct udphdr *inner_udp = (struct udphdr *)(packet + sizeof(struct ether_header) + ip6_header_len + sizeof(struct icmp6_hdr) + 40);
+                return ntohs(inner_udp->dest) + 100000;
             }
         }
     }
