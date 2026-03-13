@@ -1,7 +1,6 @@
 #include "net_utils.h"
 
-int get_interface_ip(const char *interface, int family, struct sockaddr_storage *result)
-{
+int get_interface_ip(const char *interface, int family, struct sockaddr_storage *result) {
     struct ifaddrs *interfaces, *current_if;
 
     if (getifaddrs(&interfaces) == -1) {

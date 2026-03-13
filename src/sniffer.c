@@ -1,0 +1,60 @@
+#include "sniffer.h"
+
+int process_packet(u_char *args, const struct pcap_pkthdr *header, const u_char *packet) {
+    struct ether_header *eth = (struct ether_header *)packet;
+
+    // IPv4
+    if ((ntohs(eth->ether_type)) == 0x0800) {
+        struct iphdr *ip = (struct iphdr *)(packet + sizeof(struct ether_header));//prvych 14B je ETHhead
+        int ip_header_len = ip->ihl * 4;
+
+        if (ip->protocol == IPPROTO_TCP) {
+            struct tcphdr *tcp = (struct tcphdr *)(packet + sizeof(struct ether_header) + ip_header_len);
+            // TODO: TCP Ipv4 (syn+ack rst) (lepsie cez bitove maksy?)
+
+            if (tcp->syn && tcp->ack) {
+                // Port OPEN
+            } 
+            else if (tcp->rst) {
+                // Port CLOSED
+            }
+            else {
+                // else
+            }
+        }
+        else if(ip->protocol == IPPROTO_ICMP) {
+            struct icmphdr *icmp = (struct icmphdr *)(packet + sizeof(struct ether_header) + ip_header_len);
+            if (icmp->type == ICMP_DEST_UNREACH && icmp->code == ICMP_PORT_UNREACH) {
+                // TODO: port je CLOSED behavior
+            }
+        }
+    }
+
+    // IPv6
+    else if(ntohs(eth->ether_type) == 0x86DD) {
+        struct ip6_hdr *ip6 = (struct ip6_hdr *)(packet + sizeof(struct ether_header));
+        int ip6_header_len = 40; //fixna size? naisel som ze 40
+
+        if (ip6->ip6_nxt == IPPROTO_TCP) {
+            struct tcphdr *tcp = (struct tcphdr *)(packet + sizeof(struct ether_header) + ip6_header_len);
+            // TODO: TCP Ipv6
+
+            if (tcp->syn && tcp->ack) {
+                // Port OPEN
+            } 
+            else if (tcp->rst) {
+                // Port CLOSED
+            }
+            else {
+                // else
+            }
+        }
+        else if(ip6->ip6_nxt == IPPROTO_UDP){
+            struct icmp6_hdr *icmp6 = (struct icmp6_hdr *)(packet + sizeof(struct ether_header) + ip6_header_len);
+            if (icmp6->icmp6_type == ICMP6_DST_UNREACH && icmp6->icmp6_code == ICMP6_DST_UNREACH_NOPORT) {
+                // TODO: port je CLOSED behavior
+            }
+        }
+    }
+
+}

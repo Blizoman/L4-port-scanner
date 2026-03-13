@@ -1,6 +1,6 @@
 #include "tcp.h"
 
-int send_tcp_syn_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src, int port){
+int send_tcp_syn_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src, int port) {
     char packet[sizeof(struct iphdr) + sizeof(struct tcphdr)];
     memset(packet, 0, sizeof(packet));
 
@@ -18,6 +18,7 @@ int send_tcp_syn_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src,
     ip_header->protocol = IPPROTO_TCP;  // nasledovnik TCP header
     ip_header->saddr = src->sin_addr.s_addr;
     ip_header->daddr = dest->sin_addr.s_addr;
+    ip_header->check = 0;
     ip_header->check = calculate_checksum((uint16_t *)ip_header, sizeof(struct iphdr));
     
     // TCP-header
@@ -37,15 +38,16 @@ int send_tcp_syn_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src,
     psh_4.tcp_length = htons(sizeof(struct tcphdr));
 
     // Zlepenie pseudo-headeru s TCP-headerom
-    int builder_size = sizeof(struct pseudo_header_ipv4) + sizeof(struct tcphdr);
-    char *builder = malloc(builder_size);
+    char builder[sizeof(struct pseudo_header_ipv4) + sizeof(struct tcphdr)];
 
     memcpy(builder, (char*)&psh_4, sizeof(struct pseudo_header_ipv4));
     memcpy(builder+ sizeof(struct pseudo_header_ipv4), tcp_header, sizeof(struct tcphdr));
 
-    tcp_header->check = calculate_checksum((uint16_t *)builder, builder_size);
+    tcp_header->check = calculate_checksum(
+        (uint16_t *)builder, 
+        (sizeof(struct pseudo_header_ipv4) + sizeof(struct tcphdr))
+    );
 
-    free(builder);
 
     if(sendto(sock, packet, sizeof(packet), 0, (struct sockaddr *)dest, sizeof(struct sockaddr_in)) < 0){
         // TODO: error

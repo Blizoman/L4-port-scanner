@@ -7,9 +7,12 @@
 #include <netdb.h>
 #include <arpa/inet.h> 
 #include <sys/socket.h>
+#include <unistd.h>
 
 
 #include "config.h"
+#include "net_utils.h"
+#include "tcp.h"
 
 int run_scanner(struct Config *cfg);
 
