@@ -10,6 +10,12 @@
 #include <netinet/icmp6.h>
 #include <net/ethernet.h>
 
-int process_packet(u_char *args, const struct pcap_pkthdr *header, const u_char *packet);
+struct port_result {
+    int port;
+    int state;
+    int protocol;
+};
+
+void process_packet(u_char *args, const struct pcap_pkthdr *header, const u_char *packet);
 
 #endif

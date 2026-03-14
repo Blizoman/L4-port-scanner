@@ -1,7 +1,8 @@
 #include "sniffer.h"
 
-int process_packet(u_char *args, const struct pcap_pkthdr *header, const u_char *packet) {
+void process_packet(u_char *args, const struct pcap_pkthdr *header, const u_char *packet) {
     struct ether_header *eth = (struct ether_header *)packet;
+    struct port_result *result = (struct port_result *)args;
 
     // IPv4
     if ((ntohs(eth->ether_type)) == 0x0800) {
@@ -14,11 +15,15 @@ int process_packet(u_char *args, const struct pcap_pkthdr *header, const u_char 
 
             if (tcp->syn && tcp->ack) {
                 // Port OPEN
-                return 1;
+                result->port = ntohs(tcp->source);
+                result->state = 0; // OPEN
+                result->protocol = IPPROTO_TCP;
             } 
             else if (tcp->rst) {
                 // Port CLOSED
-                return 2;
+                result->port = ntohs(tcp->source);
+                result->state = 1; // CLOSED
+                result->protocol = IPPROTO_TCP;
             }
         }
         else if(ip->protocol == IPPROTO_ICMP) {
@@ -31,7 +36,9 @@ int process_packet(u_char *args, const struct pcap_pkthdr *header, const u_char 
                 );
                 int inner_ip_len = inner_ip->ihl * 4;
                 struct udphdr *inner_udp = (struct udphdr *)((unsigned char *)inner_ip + inner_ip_len);
-                return ntohs(inner_udp->dest) + 100000;
+                result->port = ntohs(inner_udp->dest);
+                result->state = 1; // CLOSED
+                result->protocol = IPPROTO_UDP;
             }
         }
     }
@@ -47,11 +54,15 @@ int process_packet(u_char *args, const struct pcap_pkthdr *header, const u_char 
 
             if (tcp->syn && tcp->ack) {
                 // Port OPEN
-                return 1;
+                result->port = ntohs(tcp->source);
+                result->state = 0; // OPEN
+                result->protocol = IPPROTO_TCP;
             } 
             else if (tcp->rst) {
                 // Port CLOSED
-                return 2;
+                result->port = ntohs(tcp->source);
+                result->state = 1; // CLOSED
+                result->protocol = IPPROTO_TCP;
             }
         }
         else if(ip6->ip6_nxt == IPPROTO_ICMPV6){
@@ -59,7 +70,9 @@ int process_packet(u_char *args, const struct pcap_pkthdr *header, const u_char 
             if (icmp6->icmp6_type == ICMP6_DST_UNREACH && icmp6->icmp6_code == ICMP6_DST_UNREACH_NOPORT) {
                 // TODO: port je CLOSED behavior
                 struct udphdr *inner_udp = (struct udphdr *)(packet + sizeof(struct ether_header) + ip6_header_len + sizeof(struct icmp6_hdr) + 40);
-                return ntohs(inner_udp->dest) + 100000;
+                result->port = ntohs(inner_udp->dest);
+                result->state = 1; // CLOSED
+                result->protocol = IPPROTO_UDP;
             }
         }
     }
