@@ -22,7 +22,7 @@ struct pseudo_header_ipv6 {
     struct in6_addr dest_address;     
     uint8_t placeholder[3];     // zero-padding 3B
     uint8_t next_header;       
-    uint32_t tcp_length;          
+    uint32_t length;          
 };
 
 int get_interface_ip(const char *interface, int family, struct sockaddr_storage *result);

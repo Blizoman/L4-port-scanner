@@ -69,7 +69,9 @@ void process_packet(u_char *args, const struct pcap_pkthdr *header, const u_char
             struct icmp6_hdr *icmp6 = (struct icmp6_hdr *)(packet + sizeof(struct ether_header) + ip6_header_len);
             if (icmp6->icmp6_type == ICMP6_DST_UNREACH && icmp6->icmp6_code == ICMP6_DST_UNREACH_NOPORT) {
                 // TODO: port je CLOSED behavior
-                struct udphdr *inner_udp = (struct udphdr *)(packet + sizeof(struct ether_header) + ip6_header_len + sizeof(struct icmp6_hdr) + 40);
+                struct udphdr *inner_udp = 
+                    (struct udphdr *)(packet + sizeof(struct ether_header) + 
+                    ip6_header_len + sizeof(struct icmp6_hdr) + sizeof(struct ip6_hdr));
                 result->port = ntohs(inner_udp->dest);
                 result->state = 1; // CLOSED
                 result->protocol = IPPROTO_UDP;

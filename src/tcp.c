@@ -43,24 +43,20 @@ int send_tcp_syn_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src,
     memcpy(builder, (char*)&psh_4, sizeof(struct pseudo_header_ipv4));
     memcpy(builder+ sizeof(struct pseudo_header_ipv4), tcp_header, sizeof(struct tcphdr));
 
-    tcp_header->check = calculate_checksum(
-        (uint16_t *)builder, 
-        (sizeof(struct pseudo_header_ipv4) + sizeof(struct tcphdr))
-    );
+    tcp_header->check = calculate_checksum((uint16_t *)builder, sizeof(builder));
 
     if(sendto(sock, packet, sizeof(packet), 0, (struct sockaddr *)dest, sizeof(struct sockaddr_in)) < 0){
         // TODO: error
         return -1;
     }
-
     return 0;
 }
 
 int send_tcp_syn_v6(int sock, struct sockaddr_in6 *dest, struct sockaddr_in6 *src, int port) {
-    char packet[sizeof(struct iphdr) + sizeof(struct tcphdr)];
+    char packet[sizeof(struct tcphdr)];
     memset(packet, 0, sizeof(packet));
 
-    struct tcphdr *tcp_header = (struct tcphdr *) (packet + sizeof(struct iphdr));
+    struct tcphdr *tcp_header = (struct tcphdr *)packet;
 
     tcp_header->source = htons((rand() % 65535) + 1); // kovli nulovemu portu
     tcp_header->dest = htons(port);
@@ -71,9 +67,21 @@ int send_tcp_syn_v6(int sock, struct sockaddr_in6 *dest, struct sockaddr_in6 *sr
     tcp_header->check = 0;
 
     struct pseudo_header_ipv6 psh_6;
+    memset(&psh_6, 0, sizeof(psh_6));
     psh_6.source_address = src->sin6_addr;
     psh_6.dest_address = dest->sin6_addr;
-    psh_6.placeholder = {0, 0, 0};
     psh_6.next_header = IPPROTO_TCP;
-    psh_6.tcp_length = htons(sizeof(struct tcphdr));
+    psh_6.length = htonl(sizeof(struct tcphdr));
+
+    char builder[sizeof(struct pseudo_header_ipv6) + sizeof(struct tcphdr)];
+    memcpy(builder, (char*)&psh_6, sizeof(struct pseudo_header_ipv6));
+    memcpy(builder+ sizeof(struct pseudo_header_ipv6), tcp_header, sizeof(struct tcphdr));
+
+    tcp_header->check = calculate_checksum((uint16_t *)builder, sizeof(builder));
+
+    if(sendto(sock, packet, sizeof(packet), 0, (struct sockaddr *)dest, sizeof(struct sockaddr_in6)) < 0){
+        // TODO: error
+        return -1;
+    }
+    return 0;
 }

@@ -10,4 +10,6 @@
 
 int send_tcp_syn_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src, int port);
 
+int send_tcp_syn_v6(int sock, struct sockaddr_in6 *dest, struct sockaddr_in6 *src, int port);
+
 #endif
