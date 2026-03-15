@@ -32,7 +32,7 @@ int send_udp_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src, int
 }
 
 int send_udp_v6(int sock, struct sockaddr_in6 *dest, struct sockaddr_in6 *src, int port) {
-    char packet[sizeof(struct iphdr) + sizeof(struct udphdr)];
+    char packet[sizeof(struct udphdr)];
     memset(packet, 0, sizeof(packet));
 
     struct udphdr *udp_header = (struct udphdr *)packet;

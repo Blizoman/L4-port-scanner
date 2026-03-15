@@ -3,6 +3,7 @@
 void process_packet(u_char *args, const struct pcap_pkthdr *header, const u_char *packet) {
     struct ether_header *eth = (struct ether_header *)packet;
     struct port_result *result = (struct port_result *)args;
+    (void)header;  //kvoli compileru
 
     // IPv4
     if ((ntohs(eth->ether_type)) == 0x0800) {

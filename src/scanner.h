@@ -15,6 +15,7 @@
 #include "config.h"
 #include "net_utils.h"
 #include "tcp.h"
+#include "udp.h"
 #include "sniffer.h"
 
 int run_scanner(struct Config *cfg);

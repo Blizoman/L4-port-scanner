@@ -9,6 +9,7 @@
 #include <netinet/ip_icmp.h>
 #include <netinet/icmp6.h>
 #include <net/ethernet.h>
+#include <pcap.h>
 
 struct port_result {
     int port;
