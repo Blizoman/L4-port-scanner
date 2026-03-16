@@ -9,9 +9,11 @@ int main(int argc, char* argv[]) {
     struct Config cfg = {0};
     cfg.timeout_ms = 1000;
 
-    if(parse_args(argc, argv, &cfg) != 0){ return 1;}
+    int return_code = parse_args(argc, argv, &cfg);
+    if(return_code != 0){ return return_code; }
 
-    if(run_scanner(&cfg) != 0){ return 1;}
+    return_code = run_scanner(&cfg);
+    if(return_code != 0){ return return_code; }
     
-    return 0;
+    return EX_OK;
 }

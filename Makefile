@@ -20,6 +20,7 @@ all: $(EXECUTABLE)
 
 $(EXECUTABLE): $(OBJECTS)
 	$(CC) $(CFLAGS) $(OBJECTS) -o $(EXECUTABLE) $(LDLIBS)
+	chmod +x $(EXECUTABLE)
 
 src/%.o: src/%.c
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -30,8 +31,8 @@ NixDevShellName:
 clean:
 	rm -f $(EXECUTABLE) src/*.o
 
-test:
-	@echo "No tests yet"
+test: $(EXECUTABLE)
+	sudo python3 test_scanner.py -v
 
 sync:
 	scp -r -P $(VM_PORT) $(SSH_OPTS) Makefile src/ $(VM_USER)@$(VM_HOST):$(VM_DEST)

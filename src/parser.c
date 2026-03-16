@@ -7,18 +7,19 @@ int parse_args(int argc, char *argv[], struct Config *cfg){
         {0,0,0,0}
     };
 
+    // Check for -h and --help first (exact match only)
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
-            print_help(); 
+            print_help();
         }
     }
-
 
     if (argc == 2 && strcmp(argv[1], "-i") == 0){
         pcap_if_t *alldevs;
         char errbuf[PCAP_ERRBUF_SIZE];
         if(pcap_findalldevs(&alldevs, errbuf) == -1){
-            return -1;
+            fprintf(stderr, "Error: failed to get interfaces: %s\n", errbuf);
+            return EX_OSERR;
         }
         for(pcap_if_t *device = alldevs; device != NULL; device  = device ->next){
             printf("%s", device->name);
@@ -29,49 +30,85 @@ int parse_args(int argc, char *argv[], struct Config *cfg){
         }
 
         pcap_freealldevs(alldevs);
-        return 0;
+        exit(EX_OK);
     }
 
     int opt;
-    while ((opt = getopt_long(argc, argv, "hi:t:u:w:", longopts, NULL)) != -1){
+    while ((opt = getopt_long(argc, argv, ":i:t:u:w:", longopts, NULL)) != -1){
+
+        if (optarg && optarg[0] == '-' && opt != 'h') {
+            fprintf(stderr, "Error: Option -%c requires a value, but found '%s'\n", opt, optarg);
+            return EX_USAGE;
+        }
+
         switch(opt){
             case 'i': {
-                // jeden interface
                 cfg->interface = optarg;
                 break;
             }
             case 't': {
-                parse_ports(optarg, cfg->tcp_ports, &(cfg->tcp_cnt));
+                if (parse_ports(optarg, cfg->tcp_ports, &(cfg->tcp_cnt)) != 0) {
+                    fprintf(stderr, "Error: invalid TCP port(s) specified in '%s'\n", optarg);
+                    return EX_USAGE; 
+                }
                 break;
             }
             case 'u':{
-                parse_ports(optarg, cfg->udp_ports, &(cfg->udp_cnt));
+                if (parse_ports(optarg, cfg->udp_ports, &(cfg->udp_cnt)) != 0) {
+                    fprintf(stderr, "Error: invalid UDP port(s) specified in '%s'\n", optarg);
+                    return EX_USAGE;
+                }
                 break;
             }
             case 'w': {
                 char *endptr;
                 int t = strtol(optarg, &endptr, 10);
-                if (*endptr == '\0' && t > 0) {
-                    cfg->timeout_ms = t;
+                if (*endptr != '\0' || t <= 0) {
+                    fprintf(stderr, "Error: -w requires a positive numeric value\n");
+                    return EX_USAGE;
                 }
+                cfg->timeout_ms = t;
                 break;
+            }
+            case ':': {
+                fprintf(stderr, "Error: Option -%c requires an argument\n", optopt);
+                return EX_USAGE;
+            }
+            case '?': {
+                fprintf(stderr, "Error: Unknown option -%c\n", optopt);
+                return EX_USAGE;
             }
         }
     }
-    if (optind < argc && cfg->interface != NULL) {
-        cfg->host = argv[optind];
+    if (optind >= argc) {
+        fprintf(stderr, "Error: missing HOST\n");
+        return EX_USAGE;
     }
-    else{
-        return -1; //missing host
+
+    if (cfg->interface == NULL) {
+        fprintf(stderr, "Error: -i INTERFACE is required\n");
+        return EX_USAGE;
     }
-    return 0;
+
+    if (optind + 1 < argc) {
+        fprintf(stderr, "Error: too many arguments (expected only one HOST)\n");
+        return EX_USAGE;
+    }
+
+    cfg->host = argv[optind];
+    return EX_OK;
 }
 
-void parse_ports(const char *arg, int *ports_array, int *count_ptr) {
+int parse_ports(const char *arg, int *ports_array, int *count_ptr) {
     if (strchr(arg, ',')) {
         char *copy = strdup(arg);
         char *separate = strtok(copy, ",");
         while (separate != NULL) {
+            int port = atoi(separate);
+            if (port < 1 || port > 65535) { 
+                free(copy); 
+                return EX_USAGE; 
+            }
             ports_array[(*count_ptr)++] = atoi(separate);
             separate = strtok(NULL, ",");
         }
@@ -82,13 +119,20 @@ void parse_ports(const char *arg, int *ports_array, int *count_ptr) {
         *dash = '\0';
         int start = atoi(copy);
         int end = atoi(dash + 1);
+        if ((start < 1 || start > 65535) || (end < 1 || end > 65535)) { 
+            free(copy); 
+            return EX_USAGE; 
+        }
         for (int i = start; i <= end; i++) {
             ports_array[(*count_ptr)++] = i;
         }
         free(copy);
     } else {
+        int port = atoi(arg);
+        if (port < 1 || port > 65535) return EX_USAGE;
         ports_array[(*count_ptr)++] = atoi(arg);
     }
+    return EX_OK;
 }
 
 void print_help() {

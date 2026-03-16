@@ -1,6 +1,7 @@
 #ifndef SNIFFER_H
 #define SNIFFER_H
 
+
 #include <netinet/ether.h>
 #include <netinet/ip.h>
 #include <netinet/ip6.h>
@@ -10,6 +11,7 @@
 #include <netinet/icmp6.h>
 #include <net/ethernet.h>
 #include <pcap.h>
+#include <sysexits.h>
 
 struct port_result {
     int port;

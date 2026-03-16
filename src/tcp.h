@@ -5,6 +5,7 @@
 #include <netinet/ip.h> // tieto move potom do custom files
 #include <netinet/tcp.h>
 #include <stdlib.h>
+#include <sysexits.h>
 
 #include "net_utils.h"
 
