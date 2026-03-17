@@ -42,30 +42,46 @@ int run_scanner(struct Config *cfg) {
     hints.ai_family = AF_UNSPEC;   // IPv4/6
     hints.ai_socktype = SOCK_RAW;
 
+    // DNS resolution
     if ((getaddrinfo(cfg->host, NULL, &hints, &result)) != 0) {
         fprintf(stderr, "Error: failed to resolve hostname '%s'\n", cfg->host);
         return EX_NOHOST;
     }
 
+    // PCAP Open
     char err_buf[PCAP_ERRBUF_SIZE];
     pcap_t *handle = pcap_open_live(cfg->interface, BUFSIZ, 1, 1, err_buf);
     if (handle == NULL) {
         fprintf(stderr, "Error: failed to open interface '%s': %s\n", cfg->interface, err_buf);
+        freeaddrinfo(result);
         return EX_OSERR;
     }
 
+    // Signaly a Glob. handle
     pcap_ptr = handle;
     signal(SIGINT, handle_signal);
     signal(SIGTERM, handle_signal);
 
     // Filter na random veci nezujimave for us
     struct bpf_program fp;  
-    if (pcap_compile(handle, &fp, "tcp or icmp or icmp6", 0, PCAP_NETMASK_UNKNOWN) == 0) {
-        pcap_setfilter(handle, &fp);
+    if (pcap_compile(handle, &fp, "tcp or icmp or icmp6", 0, PCAP_NETMASK_UNKNOWN) == -1) {
+        fprintf(stderr, "Error: pcap filter compile failed: %s\n", pcap_geterr(handle));
+        freeaddrinfo(result);
+        pcap_close(handle);
+        return EX_SOFTWARE;
     }
 
-    pcap_setnonblock(handle, 1, err_buf);
+    if (pcap_setfilter(handle, &fp) == -1) {
+        fprintf(stderr, "Error: pcap filter set failed: %s\n", pcap_geterr(handle));
+        pcap_freecode(&fp);
+        freeaddrinfo(result);
+        pcap_close(handle);
+        return EX_SOFTWARE;
+    }
+    pcap_freecode(&fp);
 
+    pcap_setnonblock(handle, 1, err_buf);
+    // States of ports
     char *states[] = {"open", "closed", "filtered"};
 
     ///////////////////////////////////////////////////////////////////////////////
@@ -82,10 +98,21 @@ int run_scanner(struct Config *cfg) {
         int udp_sock = socket(rider->ai_family, SOCK_RAW, IPPROTO_UDP);
 
         if (tcp_sock < 0 || udp_sock < 0) {
-            // TODO: perror
             if (tcp_sock >= 0) { close(tcp_sock);}
             if (udp_sock >= 0) { close(udp_sock);}
-            continue;
+            
+
+            if (errno == EACCES || errno == EPERM) {
+                fprintf(stderr, "Error: Root privileges required for raw sockets.\n");
+                freeaddrinfo(result); 
+                pcap_close(handle);
+                return EX_NOPERM; 
+            } else {
+                fprintf(stderr, "Error: System failed to create raw sockets (errno: %d).\n", errno);
+                freeaddrinfo(result);
+                pcap_close(handle);
+                return EX_OSERR;
+            }
         }
 
         // IPv4 buildi custom header
@@ -103,14 +130,25 @@ int run_scanner(struct Config *cfg) {
         for (int i = 0; i < cfg->tcp_cnt && !stop_scanner; i++) {
             int port = cfg->tcp_ports[i];
             int state = 2;
+            int res = 0;
             for (int retry = 0; retry < 2 && !stop_scanner; retry++){
                 if (rider->ai_family == AF_INET) {
-                    send_tcp_syn_v4(tcp_sock, (struct sockaddr_in *)rider->ai_addr, 
+                    res = send_tcp_syn_v4(tcp_sock, (struct sockaddr_in *)rider->ai_addr, 
                                     (struct sockaddr_in *)&src_addr, cfg->tcp_ports[i]);
-                } else {
-                    send_tcp_syn_v6(tcp_sock, (struct sockaddr_in6 *)rider->ai_addr, 
+                } 
+                else {
+                    res = send_tcp_syn_v6(tcp_sock, (struct sockaddr_in6 *)rider->ai_addr, 
                                     (struct sockaddr_in6 *)&src_addr, cfg->tcp_ports[i]);
                 }
+
+                if (res != 0) {
+                    close(tcp_sock); 
+                    close(udp_sock);
+                    freeaddrinfo(result); 
+                    pcap_close(handle);
+                    return res;
+                }
+
                 state = wait_for_port_response(handle, port, IPPROTO_TCP, cfg->timeout_ms);
                 if (state != 2) { break;} // Dostali sme open/closed, netreba retry
             }
@@ -122,13 +160,24 @@ int run_scanner(struct Config *cfg) {
         // UDP
         for (int i = 0; i < cfg->udp_cnt && !stop_scanner; i++) {
             int port = cfg->udp_ports[i];
+            int res = 0;
             if (rider->ai_family == AF_INET) {
-                send_udp_v4(udp_sock, (struct sockaddr_in *)rider->ai_addr, 
+                res = send_udp_v4(udp_sock, (struct sockaddr_in *)rider->ai_addr, 
                             (struct sockaddr_in *)&src_addr, cfg->udp_ports[i]);
-            } else {
-                send_udp_v6(udp_sock, (struct sockaddr_in6 *)rider->ai_addr, 
+            } 
+            else {
+                res = send_udp_v6(udp_sock, (struct sockaddr_in6 *)rider->ai_addr, 
                             (struct sockaddr_in6 *)&src_addr, cfg->udp_ports[i]);
             }
+
+            if (res != 0) {
+                close(tcp_sock); 
+                close(udp_sock);
+                freeaddrinfo(result);
+                pcap_close(handle);
+                return res;
+            }
+
             int state = wait_for_port_response(handle, port, IPPROTO_UDP, cfg->timeout_ms);
             if (state == 2) { state = 0;}
             if (!stop_scanner){

@@ -8,6 +8,7 @@
 #include <sys/types.h>
 #include <stdio.h>
 #include <pcap.h>
+#include <sysexits.h>
 
 struct pseudo_header_ipv4 {
     uint32_t source_address;    // 4B size

@@ -12,6 +12,7 @@
 #include <sys/time.h>
 #include <signal.h>
 #include <sysexits.h>
+#include <errno.h>
 
 
 #include "config.h"

@@ -109,25 +109,34 @@ int parse_ports(const char *arg, int *ports_array, int *count_ptr) {
                 free(copy); 
                 return EX_USAGE; 
             }
-            ports_array[(*count_ptr)++] = atoi(separate);
+            ports_array[(*count_ptr)++] = port;
             separate = strtok(NULL, ",");
         }
         free(copy);
-    } else if (strchr(arg, '-')) {
+    } 
+    else if (strchr(arg, '-')) {
         char *copy = strdup(arg);
         char *dash = strchr(copy, '-');
         *dash = '\0';
         int start = atoi(copy);
         int end = atoi(dash + 1);
+
         if ((start < 1 || start > 65535) || (end < 1 || end > 65535)) { 
             free(copy); 
             return EX_USAGE; 
         }
+
+        if (start > end) { 
+            free(copy); 
+            return EX_USAGE; 
+        }
+
         for (int i = start; i <= end; i++) {
             ports_array[(*count_ptr)++] = i;
         }
         free(copy);
-    } else {
+    } 
+    else {
         int port = atoi(arg);
         if (port < 1 || port > 65535) return EX_USAGE;
         ports_array[(*count_ptr)++] = atoi(arg);

@@ -4,8 +4,8 @@ int get_interface_ip(const char *interface, int family, struct sockaddr_storage 
     struct ifaddrs *interfaces, *current_if;
 
     if (getifaddrs(&interfaces) == -1) {
-        // TODO: error
-        return -1;
+        fprintf(stderr, "Error: getifaddrs failed\n");
+        return EX_OSERR;
     }
 
     for (current_if = interfaces; current_if != NULL; current_if = current_if->ifa_next) {

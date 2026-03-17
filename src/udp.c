@@ -25,8 +25,8 @@ int send_udp_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src, int
     udp_header->check = 0;
 
     if(sendto(sock, packet, sizeof(packet), 0, (struct sockaddr *)dest, sizeof(struct sockaddr_in)) < 0){
-        // TODO: error
-        return -1;
+        fprintf(stderr, "Error: sendto (UDP v4) failed for port %d\n", port);
+        return EX_OSERR;
     }
     return 0;
 }
@@ -56,8 +56,8 @@ int send_udp_v6(int sock, struct sockaddr_in6 *dest, struct sockaddr_in6 *src, i
     udp_header->check = calculate_checksum((uint16_t *)builder, sizeof(builder));
 
     if(sendto(sock, packet, sizeof(packet), 0, (struct sockaddr *)dest, sizeof(struct sockaddr_in6)) < 0){
-        // TODO: error
-        return -1;
+        fprintf(stderr, "Error: sendto (UDP v6) failed for port %d\n", port);
+        return EX_OSERR;
     }
     return 0;
 }
