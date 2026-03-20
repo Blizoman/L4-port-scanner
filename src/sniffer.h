@@ -13,6 +13,12 @@
 #include <pcap.h>
 #include <sysexits.h>
 
+struct packet_args {
+    struct port_result *result;
+    int datalink;
+    uint16_t src_port;
+};
+
 struct port_result {
     int port;
     int state;

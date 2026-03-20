@@ -1,6 +1,6 @@
 #include "tcp.h"
 
-int send_tcp_syn_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src, int port) {
+int send_tcp_syn_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src, int port, uint16_t src_port) {
     char packet[sizeof(struct iphdr) + sizeof(struct tcphdr)];
     memset(packet, 0, sizeof(packet));
 
@@ -22,7 +22,7 @@ int send_tcp_syn_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src,
     ip_header->check = calculate_checksum((uint16_t *)ip_header, sizeof(struct iphdr));
     
     // TCP-header
-    tcp_header->source = htons((rand() % 65535) + 1); // kovli nulovemu portu
+    tcp_header->source = htons(src_port);
     tcp_header->dest = htons(port);
     tcp_header->seq = htonl(rand());
     tcp_header->doff = 5;
@@ -52,13 +52,13 @@ int send_tcp_syn_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src,
     return 0;
 }
 
-int send_tcp_syn_v6(int sock, struct sockaddr_in6 *dest, struct sockaddr_in6 *src, int port) {
+int send_tcp_syn_v6(int sock, struct sockaddr_in6 *dest, struct sockaddr_in6 *src, int port, uint16_t src_port) {
     char packet[sizeof(struct tcphdr)];
     memset(packet, 0, sizeof(packet));
 
     struct tcphdr *tcp_header = (struct tcphdr *)packet;
 
-    tcp_header->source = htons((rand() % 65535) + 1); // kovli nulovemu portu
+    tcp_header->source = htons(src_port);
     tcp_header->dest = htons(port);
     tcp_header->seq = htonl(rand());
     tcp_header->doff = 5;

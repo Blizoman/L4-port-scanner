@@ -1,6 +1,6 @@
 #include "udp.h"
 
-int send_udp_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src, int port) {
+int send_udp_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src, int port, uint16_t src_port) {
     char packet[sizeof(struct iphdr) + sizeof(struct udphdr)];
     memset(packet, 0, sizeof(packet));
 
@@ -19,7 +19,7 @@ int send_udp_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src, int
     ip_header->check = 0;
     ip_header->check = calculate_checksum((uint16_t *)ip_header, sizeof(struct iphdr));
 
-    udp_header->source = htons(43210);
+    udp_header->source = htons(src_port);
     udp_header->dest = htons(port);
     udp_header->len = htons(sizeof(struct udphdr));
     udp_header->check = 0;
@@ -31,13 +31,13 @@ int send_udp_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src, int
     return 0;
 }
 
-int send_udp_v6(int sock, struct sockaddr_in6 *dest, struct sockaddr_in6 *src, int port) {
+int send_udp_v6(int sock, struct sockaddr_in6 *dest, struct sockaddr_in6 *src, int port, uint16_t src_port) {
     char packet[sizeof(struct udphdr)];
     memset(packet, 0, sizeof(packet));
 
     struct udphdr *udp_header = (struct udphdr *)packet;
 
-    udp_header->source = htons(43210);
+    udp_header->source = htons(src_port);
     udp_header->dest = htons(port);
     udp_header->len = htons(sizeof(struct udphdr));
     udp_header->check = 0;

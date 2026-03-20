@@ -26,7 +26,14 @@ extern pcap_t *pcap_ptr;
 
 int run_scanner(struct Config *cfg);
 
-int wait_for_port_response(pcap_t *handle, int port, int protocol, int timeout_ms);
+int wait_for_port_response(
+	pcap_t *handle,
+	int port,
+	int protocol,
+	int timeout_ms,
+	int datalink,
+	uint16_t src_port
+);
 
 void handle_signal(int signal);
 #endif

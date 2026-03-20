@@ -13,8 +13,16 @@ void handle_signal(int signal) {
     }
 }
 
-int wait_for_port_response(pcap_t *handle, int port, int protocol, int timeout_ms) {
+int wait_for_port_response(
+    pcap_t *handle,
+    int port,
+    int protocol,
+    int timeout_ms,
+    int datalink,
+    uint16_t src_port
+) {
     struct port_result result = {0, 0, 0};
+    struct packet_args pkt_args = {&result, datalink, src_port};
     struct timeval start, now;
     gettimeofday(&start, NULL);
 
@@ -25,7 +33,7 @@ int wait_for_port_response(pcap_t *handle, int port, int protocol, int timeout_m
         if (elapsed >= timeout_ms) { break;}
         
         result.port = -1;
-        while (pcap_dispatch(handle, 1, process_packet, (u_char *)&result) > 0) {
+        while (pcap_dispatch(handle, 1, process_packet, (u_char *)&pkt_args) > 0) {
             if (result.port == port && result.protocol == protocol) {
                 return result.state;
             }
@@ -57,32 +65,19 @@ int run_scanner(struct Config *cfg) {
         return EX_OSERR;
     }
 
+    // Typ linky
+    int datalink = pcap_datalink(handle);
+
     // Signaly a Glob. handle
     pcap_ptr = handle;
     signal(SIGINT, handle_signal);
     signal(SIGTERM, handle_signal);
 
-    // Filter na random veci nezujimave for us
-    struct bpf_program fp;  
-    if (pcap_compile(handle, &fp, "tcp or icmp or icmp6", 0, PCAP_NETMASK_UNKNOWN) == -1) {
-        fprintf(stderr, "Error: pcap filter compile failed: %s\n", pcap_geterr(handle));
-        freeaddrinfo(result);
-        pcap_close(handle);
-        return EX_SOFTWARE;
-    }
-
-    if (pcap_setfilter(handle, &fp) == -1) {
-        fprintf(stderr, "Error: pcap filter set failed: %s\n", pcap_geterr(handle));
-        pcap_freecode(&fp);
-        freeaddrinfo(result);
-        pcap_close(handle);
-        return EX_SOFTWARE;
-    }
-    pcap_freecode(&fp);
-
     pcap_setnonblock(handle, 1, err_buf);
     // States of ports
     char *states[] = {"open", "closed", "filtered"};
+    uint16_t tcp_src_port = (uint16_t)(40000 + (getpid() % 20000));
+    uint16_t udp_src_port = (uint16_t)(tcp_src_port + 1);
 
     ///////////////////////////////////////////////////////////////////////////////
     ///////////////////////////////////////////////////////////////////////////////
@@ -125,6 +120,34 @@ int run_scanner(struct Config *cfg) {
         else{
             inet_ntop(AF_INET6, &((struct sockaddr_in6 *)rider->ai_addr)->sin6_addr, ip_str, sizeof(ip_str));
         }
+
+        char filter_exp[256];
+        if (rider->ai_family == AF_INET) {
+            snprintf(filter_exp, sizeof(filter_exp), "src host %s and (tcp dst port %u or icmp)", ip_str, tcp_src_port);
+        } else {
+            snprintf(filter_exp, sizeof(filter_exp), "src host %s and (tcp dst port %u or icmp6)", ip_str, tcp_src_port);
+        }
+
+        struct bpf_program fp;
+        if (pcap_compile(handle, &fp, filter_exp, 0, PCAP_NETMASK_UNKNOWN) == -1) {
+            fprintf(stderr, "Error: pcap filter compile failed: %s\n", pcap_geterr(handle));
+            close(tcp_sock);
+            close(udp_sock);
+            freeaddrinfo(result);
+            pcap_close(handle);
+            return EX_SOFTWARE;
+        }
+
+        if (pcap_setfilter(handle, &fp) == -1) {
+            fprintf(stderr, "Error: pcap filter set failed: %s\n", pcap_geterr(handle));
+            pcap_freecode(&fp);
+            close(tcp_sock);
+            close(udp_sock);
+            freeaddrinfo(result);
+            pcap_close(handle);
+            return EX_SOFTWARE;
+        }
+        pcap_freecode(&fp);
         
         // TCP
         for (int i = 0; i < cfg->tcp_cnt && !stop_scanner; i++) {
@@ -134,11 +157,11 @@ int run_scanner(struct Config *cfg) {
             for (int retry = 0; retry < 2 && !stop_scanner; retry++){
                 if (rider->ai_family == AF_INET) {
                     res = send_tcp_syn_v4(tcp_sock, (struct sockaddr_in *)rider->ai_addr, 
-                                    (struct sockaddr_in *)&src_addr, cfg->tcp_ports[i]);
+                                    (struct sockaddr_in *)&src_addr, cfg->tcp_ports[i], tcp_src_port);
                 } 
                 else {
                     res = send_tcp_syn_v6(tcp_sock, (struct sockaddr_in6 *)rider->ai_addr, 
-                                    (struct sockaddr_in6 *)&src_addr, cfg->tcp_ports[i]);
+                                    (struct sockaddr_in6 *)&src_addr, cfg->tcp_ports[i], tcp_src_port);
                 }
 
                 if (res != 0) {
@@ -149,7 +172,14 @@ int run_scanner(struct Config *cfg) {
                     return res;
                 }
 
-                state = wait_for_port_response(handle, port, IPPROTO_TCP, cfg->timeout_ms);
+                state = wait_for_port_response(
+                    handle,
+                    port,
+                    IPPROTO_TCP,
+                    cfg->timeout_ms,
+                    datalink,
+                    tcp_src_port
+                );
                 if (state != 2) { break;} // Dostali sme open/closed, netreba retry
             }
             if (!stop_scanner) {
@@ -163,11 +193,11 @@ int run_scanner(struct Config *cfg) {
             int res = 0;
             if (rider->ai_family == AF_INET) {
                 res = send_udp_v4(udp_sock, (struct sockaddr_in *)rider->ai_addr, 
-                            (struct sockaddr_in *)&src_addr, cfg->udp_ports[i]);
+                            (struct sockaddr_in *)&src_addr, cfg->udp_ports[i], udp_src_port);
             } 
             else {
                 res = send_udp_v6(udp_sock, (struct sockaddr_in6 *)rider->ai_addr, 
-                            (struct sockaddr_in6 *)&src_addr, cfg->udp_ports[i]);
+                            (struct sockaddr_in6 *)&src_addr, cfg->udp_ports[i], udp_src_port);
             }
 
             if (res != 0) {
@@ -178,7 +208,14 @@ int run_scanner(struct Config *cfg) {
                 return res;
             }
 
-            int state = wait_for_port_response(handle, port, IPPROTO_UDP, cfg->timeout_ms);
+            int state = wait_for_port_response(
+                handle,
+                port,
+                IPPROTO_UDP,
+                cfg->timeout_ms,
+                datalink,
+                udp_src_port
+            );
             if (state == 2) { state = 0;}
             if (!stop_scanner){
                 printf("%s %d udp %s\n", ip_str, port, states[state]);
