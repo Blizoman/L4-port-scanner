@@ -2,6 +2,7 @@ CC = gcc
 CFLAGS = -std=c17 -Wall -Wextra -Werror -D_POSIX_C_SOURCE=200112L -D_DEFAULT_SOURCE
 
 EXECUTABLE = ipk-L4-scan
+TEST_BIN = tests/test_main
 
 SOURCES = $(wildcard src/*.c)
 OBJECTS = $(SOURCES:.c=.o)
@@ -42,10 +43,13 @@ NixDevShellName:
 	@echo "c"
 
 clean:
-	rm -f $(EXECUTABLE) src/*.o
+	rm -f $(EXECUTABLE) src/*.o $(TEST_BIN)
 
-test: $(EXECUTABLE)
-	python3 test_scanner.py -v
+$(TEST_BIN): tests/test_main.c tests/parse_args.c tests/parse_ports.c tests/greatest.h src/parser.c
+	$(CC) $(CFLAGS) -o $(TEST_BIN) tests/test_main.c tests/parse_args.c tests/parse_ports.c src/parser.c -Itests -I./src $(LDFLAGS)
+
+test: $(TEST_BIN)
+	./$(TEST_BIN) 2>/dev/null
 
 valgrind: $(EXECUTABLE)
 	valgrind $(VALGRIND_FLAGS) ./$(EXECUTABLE) $(VALGRIND_ARGS)
