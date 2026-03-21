@@ -139,6 +139,7 @@ int parse_args(int argc, char *argv[], struct Config *cfg)
 // ==========================================================================
 
 // ==========================================================================
+
 int parse_ports(const char *arg, uint16_t *ports_array, size_t *count_ptr)
 {
     char *endptr;

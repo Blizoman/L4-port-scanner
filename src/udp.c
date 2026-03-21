@@ -21,7 +21,7 @@ int send_udp_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src, int
     ip_header->saddr = src->sin_addr.s_addr;  // Source address
     ip_header->daddr = dest->sin_addr.s_addr; // Destination address
     ip_header->check = 0;
-    ip_header->check = calculate_checksum((uint16_t *)ip_header, sizeof(struct iphdr));
+    ip_header->check = htons(calculate_checksum((uint16_t *)ip_header, sizeof(struct iphdr)));
 
     // --- UDP-Header ---
     udp_header->source = htons(src_port);           // Source address
@@ -41,6 +41,7 @@ int send_udp_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src, int
 // ==========================================================================
 
 // ==========================================================================
+
 int send_udp_v6(int sock, struct sockaddr_in6 *dest, struct sockaddr_in6 *src, int port,
                 uint16_t src_port)
 {
@@ -70,7 +71,7 @@ int send_udp_v6(int sock, struct sockaddr_in6 *dest, struct sockaddr_in6 *src, i
     memcpy(builder + sizeof(struct pseudo_header_ipv6), udp_header, sizeof(struct udphdr));
 
     // Calculation of checksum
-    udp_header->check = calculate_checksum((uint16_t *)builder, sizeof(builder));
+    udp_header->check = htons(calculate_checksum((uint16_t *)builder, sizeof(builder)));
 
     // Sending packet
     if (sendto(sock, packet, sizeof(packet), 0, (struct sockaddr *)dest,

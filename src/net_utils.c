@@ -4,6 +4,17 @@ int get_interface_ip(const char *interface, int family, struct sockaddr_storage 
 {
     struct ifaddrs *interfaces, *current_if;
 
+    // This helper supports only IP families used by scanner logic.
+    if (family != AF_INET && family != AF_INET6)
+    {
+        return -1;
+    }
+
+    // NULL address
+    if (result == NULL || interface == NULL) {
+        return -1; 
+    }
+
     // Gets all interfaces
     if (getifaddrs(&interfaces) == -1)
     {
@@ -48,35 +59,45 @@ int get_interface_ip(const char *interface, int family, struct sockaddr_storage 
 // ==========================================================================
 
 // ==========================================================================
+
 uint16_t calculate_checksum(void *addr, int len)
 {
-    uint32_t sum = 0;                 // Prevency for overflow (16->32b)
-    uint16_t *ptr = (uint16_t *)addr; // Step will be set to 2B (when ptr++ is made)
+    // Use a 32 bit "storage" to catch overflows (carries).
+    uint32_t sum = 0;
 
-    // Until we have atleast 2B for reading, 16 bit number is added to SUM and moved
-    // by defined step to another 16bit number.
+    // Cast to "uint8_t *" for safe byte reading.
+    uint8_t *data = (uint8_t *)addr;
+
+    // Process the buffer in 2 byte (16-bit) pieces.
     while (len > 1)
-    {
-        sum += *ptr++;
+    {   
+        // Construct the 16 bit word in Big Endian format.
+        // This ensures the calculation is mathematically identical across all CPU architectures.
+        uint16_t word = (data[0] << 8) | data[1];
+        sum += word;
+
+        // Fold 32 bit SUM to 16 bits.
+        if (sum > 0xFFFF)
+            sum = (sum & 0xFFFF) + 1;
+
+        data += 2;
         len -= 2;
     }
 
-    // If length of packet is ODD, there is chance that cycle above left for us few
-    // bites that could lead to seg-fault, so we need to cast our ptr to "uint8_t *"
-    // (1B reading), using SHIFT-LEFT (logical), than added to our SUM.
+    
+    // If the data length is ODD, dictates we pad last byte 
+    // with (virtual) zero byte to form a 16 bit word.
     if (len > 0)
     {
-        sum += (*(uint8_t *)ptr) << 8;
+        sum += data[0] << 8; // Zero pad: (data[0] << 8) | 0x00
+
+        // Final carry handler.
+        if (sum > 0xFFFF) 
+        {
+            sum = (sum & 0xFFFF) + 1;
+        }
     }
 
-    // Becasue of prevency of overflow at beggining, the 4B variable is set. At the end,
-    // a network "checksum" must have size of 2B. So the SUM of lower 16 bits is summed
-    // with upper 16 bits representing overflowed values. In between those additions,
-    // a new overflow can happen, so it is iterating until there not an overflow.
-    while (sum >> 16)
-    {
-        sum = (sum & 0xFFFF) + (sum >> 16);
-    }
 
     // At the end, the result is transformed to "One`s complement" by flipping all bits.
     return (uint16_t)~sum;

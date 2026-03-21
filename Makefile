@@ -45,17 +45,17 @@ NixDevShellName:
 clean:
 	rm -f $(EXECUTABLE) src/*.o $(TEST_BIN)
 
-$(TEST_BIN): tests/test_main.c tests/parse_args.c tests/parse_ports.c tests/greatest.h src/parser.c
-	$(CC) $(CFLAGS) -o $(TEST_BIN) tests/test_main.c tests/parse_args.c tests/parse_ports.c src/parser.c -Itests -I./src $(LDFLAGS)
+$(TEST_BIN): tests/test_main.c tests/parse_args.c tests/parse_ports.c tests/greatest.h src/parser.c src/net_utils.c
+	$(CC) $(CFLAGS) -o $(TEST_BIN) tests/test_main.c src/parser.c src/net_utils.c -Itests -I./src $(LDFLAGS)
 
-test: $(TEST_BIN)
+test: $(EXECUTABLE) $(TEST_BIN)
 	./$(TEST_BIN) 2>/dev/null
 
 valgrind: $(EXECUTABLE)
 	valgrind $(VALGRIND_FLAGS) ./$(EXECUTABLE) $(VALGRIND_ARGS)
 
 sync:
-	scp -r -P $(VM_PORT) $(SSH_OPTS) Makefile src/ $(VM_USER)@$(VM_HOST):$(VM_DEST)
+	scp -r -P $(VM_PORT) $(SSH_OPTS) Makefile src/ tests/ $(VM_USER)@$(VM_HOST):$(VM_DEST)
 
 run-vm:
 	nix run --refresh "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#run-vm-qemu" -- --no-build --no-reset

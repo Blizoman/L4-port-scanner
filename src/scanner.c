@@ -6,6 +6,7 @@ pcap_t *pcap_ptr = NULL;
 
 // Signal handler (SIGINT, SIGTERM)
 // ==========================================================================
+
 void handle_signal(int signal)
 {
     (void)signal;
@@ -18,6 +19,7 @@ void handle_signal(int signal)
 // ==========================================================================
 
 // ==========================================================================
+
 int wait_for_port_response(pcap_t *handle, int port, int protocol, int timeout_ms, int datalink,
                            uint16_t src_port)
 {
@@ -53,6 +55,7 @@ int wait_for_port_response(pcap_t *handle, int port, int protocol, int timeout_m
 // ==========================================================================
 
 // ==========================================================================
+
 int run_scanner(struct Config *cfg)
 {
     struct addrinfo *result, hints, *rider;
@@ -105,7 +108,14 @@ int run_scanner(struct Config *cfg)
         char ip_str[INET6_ADDRSTRLEN];
 
         // Obtain IP address of interface
-        if (get_interface_ip(cfg->interface, rider->ai_family, &src_addr) != 0)
+        int iface_rc = get_interface_ip(cfg->interface, rider->ai_family, &src_addr);
+        if (iface_rc == EX_OSERR)
+        {
+            freeaddrinfo(result);
+            pcap_close(handle);
+            return EX_OSERR;
+        }
+        if (iface_rc != 0)
         {
             continue; // Interface skipped if it has no address for that protocol
         }

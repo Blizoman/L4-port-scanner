@@ -55,18 +55,19 @@ struct pseudo_header_ipv6
  * @param interface Name of the interface ("eth0", "lo", ...).
  * @param family Type of address (AF_INET for IPv4, AF_INET6 for IPv6).
  * @param result Where the found IP is stored.
- * @return 0 on success, EX_OSERR or -1 if something went wrong.
+ * @return 0 on success, -1 when interface/address family is not usable,
+ *         EX_OSERR on system call failure.
  */
 int get_interface_ip(const char *interface, int family, struct sockaddr_storage *result);
 
 /**
- * Calculates the standard Internet Checksum (RFC 1071).
- * Used for IP, TCP, and UDP headers to check if datas are ok.
- * It "sums" 16-bit words, folds and extra carry, and flips all bits.
- *
- * @param addr Pointer to the start of the data buffer.
- * @param len Length of the data in bytes.
- * @return The calculated 16-bit checksum.
+ * Calculates the Internet Checksum (RFC 1071) for a given data buffer.
+ * This implementation is (endian-neutral). It safely
+ * reads bytes one by one and constructs 16-bit words in Network Byte Order
+ * (Big-Endian), preventing issues on Little-Endian systems.
+ * @param addr Pointer to the data buffer.
+ * @param len  Length of the data buffer in bytes.
+ * @return     The 16-bit one's complement checksum.
  */
 uint16_t calculate_checksum(void *addr, int len);
 

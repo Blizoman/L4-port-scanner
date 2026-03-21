@@ -21,7 +21,7 @@ int send_tcp_syn_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src,
     ip_header->saddr = src->sin_addr.s_addr;  // Source address
     ip_header->daddr = dest->sin_addr.s_addr; // Destination address
     ip_header->check = 0;
-    ip_header->check = calculate_checksum((uint16_t *)ip_header, sizeof(struct iphdr));
+    ip_header->check = htons(calculate_checksum((uint16_t *)ip_header, sizeof(struct iphdr)));
 
     // --- TCP-header ---
     tcp_header->source = htons(src_port);           // Scanning port
@@ -46,7 +46,7 @@ int send_tcp_syn_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src,
     memcpy(builder + sizeof(struct pseudo_header_ipv4), tcp_header, sizeof(struct tcphdr));
 
     // Checksum calculation
-    tcp_header->check = calculate_checksum((uint16_t *)builder, sizeof(builder));
+    tcp_header->check = htons(calculate_checksum((uint16_t *)builder, sizeof(builder)));
 
     // Sending packet
     if (sendto(sock, packet, sizeof(packet), 0, (struct sockaddr *)dest,
@@ -60,6 +60,7 @@ int send_tcp_syn_v4(int sock, struct sockaddr_in *dest, struct sockaddr_in *src,
 // ==========================================================================
 
 // ==========================================================================
+
 int send_tcp_syn_v6(int sock, struct sockaddr_in6 *dest, struct sockaddr_in6 *src, int port,
                     uint16_t src_port)
 {
@@ -92,7 +93,7 @@ int send_tcp_syn_v6(int sock, struct sockaddr_in6 *dest, struct sockaddr_in6 *sr
     memcpy(builder + sizeof(struct pseudo_header_ipv6), tcp_header, sizeof(struct tcphdr));
 
     // Calculation of checksum
-    tcp_header->check = calculate_checksum((uint16_t *)builder, sizeof(builder));
+    tcp_header->check = htons(calculate_checksum((uint16_t *)builder, sizeof(builder)));
 
     // Sending packet
     if (sendto(sock, packet, sizeof(packet), 0, (struct sockaddr *)dest,
