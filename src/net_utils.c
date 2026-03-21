@@ -11,8 +11,9 @@ int get_interface_ip(const char *interface, int family, struct sockaddr_storage 
     }
 
     // NULL address
-    if (result == NULL || interface == NULL) {
-        return -1; 
+    if (result == NULL || interface == NULL)
+    {
+        return -1;
     }
 
     // Gets all interfaces
@@ -70,7 +71,7 @@ uint16_t calculate_checksum(void *addr, int len)
 
     // Process the buffer in 2 byte (16-bit) pieces.
     while (len > 1)
-    {   
+    {
         // Construct the 16 bit word in Big Endian format.
         // This ensures the calculation is mathematically identical across all CPU architectures.
         uint16_t word = (data[0] << 8) | data[1];
@@ -84,20 +85,18 @@ uint16_t calculate_checksum(void *addr, int len)
         len -= 2;
     }
 
-    
-    // If the data length is ODD, dictates we pad last byte 
+    // If the data length is ODD, dictates we pad last byte
     // with (virtual) zero byte to form a 16 bit word.
     if (len > 0)
     {
         sum += data[0] << 8; // Zero pad: (data[0] << 8) | 0x00
 
         // Final carry handler.
-        if (sum > 0xFFFF) 
+        if (sum > 0xFFFF)
         {
             sum = (sum & 0xFFFF) + 1;
         }
     }
-
 
     // At the end, the result is transformed to "One`s complement" by flipping all bits.
     return (uint16_t)~sum;
