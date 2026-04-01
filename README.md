@@ -148,8 +148,9 @@ Line order is not fixed.
 ## 7. Testing
 
 The project includes custom automated C tests using `greatest.h`.
+*(Note: The boilerplate C code for the test suite was generated with the assistance of AI based on my custom testing scenarios. See Section 9 for details).*
 
-Framework selection rationale:
+Framework selection:
 - For C, assignment guidelines recommend using an idiomatic/native testing framework.
 - `greatest.h` was selected because I already used it in a previous semester project (IFJcode25), where it proved reliable and easy to maintain.
 - Tests are still executed uniformly through Makefile via `make test` as required.
@@ -222,7 +223,9 @@ Actual output during testing matched the expected output (line order may differ)
 4. The project was tested in the reference Linux VM setup; behavior on other operating systems was not validated.
 5. Makefile contains fallback logic for locating `libpcap` in Nix store paths, because library paths are not always stable across VM sessions.
 
-## 9. References
+## 9. References & Acknowledgments
+
+**Bibliography & Sources:**
 - https://man7.org/linux/man-pages/man3/sysexits.h.3head.html
 - https://nmap.org/book/synscan.html
 - https://tldp.org/LDP/abs/html/exitcodes.html
@@ -230,3 +233,12 @@ Actual output during testing matched the expected output (line order may differ)
 - https://beej.us/guide/bgnet/
 - https://www.tcpdump.org/pcap.html
 - https://github.com/silentbicycle/greatest
+
+**AI Usage Disclosure:**
+In accordance with academic integrity guidelines, I acknowledge the use of the **Gemini 3.1 Pro** AI model during the development of this project. 
+
+Please note that I`v used my personal account rather than the provided AI instance. I began working on the project immediately upon its release—prior to the faculty bot's availability—and chose to continue there to preserve the established context, custom instructions (Gems), and conversation history.
+
+- **Tutoring:** Gemini was utilized as an interactive learning tool to help me understand complex networking concepts (e.g., raw sockets, packet crafting, and pcap capture).
+- **Testing:** While the testing scenarios, edge-cases, and overall logic were entirely designed by me, the AI was used to generate the boilerplate C code for the `greatest.h` test functions, which I subsequently reviewed, modified, and integrated into the project.
+- **Proofreading & Style:** The AI assisted in reviewing and refining the English grammar, stylistic phrasing, and Markdown formatting of the project documentation (`README.md` and `CHANGELOG.md`) to ensure a professional academic tone. The core technical content, engineering decisions, and explanations remain entirely my own original work.
